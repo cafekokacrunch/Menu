@@ -258,3 +258,7 @@ form select.invalid { border-color: var(--nonveg); background: #fff6f5; }
 .promo-msg.bad { color: var(--nonveg); }
 .sum-row { display: flex; justify-content: space-between; padding: 4px 0; color: var(--muted); }
 .sum-row .discount { color: var(--veg); font-weight: 600; }
+
+.type-opt.disabled { cursor: not-allowed; }
+.type-opt.disabled span { opacity: 0.55; background: var(--bg); border-style: dashed; }
+.soon { font-style: normal; font-size: 0.72rem; font-weight: 700; color: #fff; background: var(--gold); border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }

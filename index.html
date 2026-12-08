@@ -91,8 +91,8 @@
           <legend>How will you have it?*</legend>
           <label class="type-opt"><input type="radio" name="orderType" value="Dine-in" /><span>🍽️ Dine-in<small>Food ready at your table when you arrive</small></span></label>
           <label class="type-opt"><input type="radio" name="orderType" value="Takeaway" /><span>🛍️ Takeaway<small>Packed and ready to pick up</small></span></label>
+          <label class="type-opt disabled" aria-disabled="true"><input type="radio" name="orderType" value="Delivery" disabled /><span>🛵 Online delivery <em class="soon">Coming soon</em><small>Home delivery isn't available yet</small></span></label>
         </fieldset>
-        <p class="muted no-delivery">We're not doing home delivery right now. Order ahead and collect or dine in at the cafe.</p>
 
         <label id="guests-wrap" class="hidden">Number of people
           <select name="guests">
@@ -100,7 +100,7 @@
           </select>
         </label>
 
-        <div class="location-box">
+        <div class="location-box hidden">
           <div>
             <strong>Your current location*</strong>
             <p id="loc-status" class="muted">So we know how long you'll take to reach us.</p>

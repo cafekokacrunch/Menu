@@ -238,10 +238,12 @@
     ["name", "phone"].forEach((k) => { if (saved[k]) form.elements[k].value = saved[k]; });
   } catch (e) {}
 
+  const needsLocation = () => orderType() === "Delivery";
   const orderType = () => (form.querySelector('input[name="orderType"]:checked') || {}).value || "";
   form.querySelectorAll('input[name="orderType"]').forEach((r) =>
     r.addEventListener("change", () => {
       $("#guests-wrap").classList.toggle("hidden", orderType() !== "Dine-in");
+      document.querySelector(".location-box").classList.toggle("hidden", !needsLocation());
       $(".order-type").classList.remove("invalid");
     })
   );
@@ -284,7 +286,7 @@
   function updateArrivalHint() {
     const hint = $("#arrival-hint");
     const d = arrivalDate();
-    const tm = travelMins();
+    const tm = needsLocation() ? travelMins() : null;
     let txt = "";
     if (d) txt = `We'll have it ready by about ${fmtTime(d)}.`;
     if (d && tm) {
@@ -348,7 +350,7 @@
     });
     if (f.phone.value.replace(/\D/g, "").length < 10) { f.phone.classList.add("invalid"); if (!problems.includes("phone")) problems.push("phone"); }
     if (!orderType()) { $(".order-type").classList.add("invalid"); problems.push("type"); }
-    if (!location) { document.querySelector(".location-box").classList.add("invalid"); problems.push("location"); }
+    if (needsLocation() && !location) { document.querySelector(".location-box").classList.add("invalid"); problems.push("location"); }
     const arr = arrivalDate();
     if (!arr) { f.arrival.classList.add("invalid"); f.arrivalTime.classList.toggle("invalid", f.arrival.value === "custom"); problems.push("arrival"); }
     if (!count()) problems.push("cart");
@@ -359,7 +361,7 @@
       err.classList.remove("hidden");
       return;
     }
-    if (tooFar()) {
+    if (needsLocation() && tooFar()) {
       err.textContent = outOfRangeMsg();
       err.classList.remove("hidden");
       return;
@@ -369,7 +371,7 @@
     try { localStorage.setItem("kc-customer", JSON.stringify({ name: f.name.value.trim(), phone: f.phone.value.trim() })); } catch (e2) {}
 
     const type = orderType();
-    const tm = travelMins();
+    const tm = needsLocation() ? travelMins() : null;
     const orderId = "KC" + Date.now().toString().slice(-6);
     const lines = [];
     lines.push(`*New ${type.toUpperCase()} pre-order – ${SETTINGS.cafeName}*`);
@@ -394,7 +396,7 @@
     lines.push("*Customer*");
     lines.push(`Name: ${f.name.value.trim()}`);
     lines.push(`Phone: ${f.phone.value.trim()}`);
-    lines.push(`Location: ${mapsLink()}`);
+    if (needsLocation() && location) lines.push(`Location: ${mapsLink()}`);
     if (f.notes.value.trim()) { lines.push(""); lines.push(`Notes: ${f.notes.value.trim()}`); }
 
     lastWaUrl = `https://wa.me/${SETTINGS.whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;

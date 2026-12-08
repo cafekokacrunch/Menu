@@ -239,11 +239,18 @@
   } catch (e) {}
 
   const needsLocation = () => orderType() === "Delivery";
+  function setLocationEnabled(on) {
+    const box = document.querySelector(".location-box");
+    box.classList.toggle("disabled", !on);
+    $("#get-location").disabled = !on;
+    if (!on) box.classList.remove("invalid");
+  }
+  setLocationEnabled(false);
   const orderType = () => (form.querySelector('input[name="orderType"]:checked') || {}).value || "";
   form.querySelectorAll('input[name="orderType"]').forEach((r) =>
     r.addEventListener("change", () => {
       $("#guests-wrap").classList.toggle("hidden", orderType() !== "Dine-in");
-      document.querySelector(".location-box").classList.toggle("hidden", !needsLocation());
+      setLocationEnabled(needsLocation());
       $(".order-type").classList.remove("invalid");
     })
   );

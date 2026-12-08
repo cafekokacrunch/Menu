@@ -383,6 +383,7 @@
     const lines = [];
     lines.push(`*New ${type.toUpperCase()} pre-order – ${SETTINGS.cafeName}*`);
     lines.push(`Order ID: ${orderId}`);
+    lines.push(`*Order type: ${type === "Dine-in" ? "🍽️ DINE-IN (eating at the cafe)" : "🛍️ TAKEAWAY (parcel)"}*`);
     lines.push(`*Arriving: ~${fmtTime(arr)}*${f.arrival.value !== "custom" ? ` (in ${f.arrival.value} min)` : ""}`);
     if (tm) lines.push(`Travel time from customer: ~${tm} min (${location.km.toFixed(1)} km)`);
     if (type === "Dine-in") lines.push(`People: ${f.guests.value}`);

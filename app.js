@@ -97,13 +97,57 @@
     renderCart();
   }
 
+  // ---------- Promo codes (checked by hash so codes aren't readable on the page) ----------
+  const PROMOS = { 1968017013: { label: "KFINTECH", pct: 11, min: 300 } };
+  const hashCode = (str) => { let h = 5381; for (const c of str) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h; };
+  let promo = null;
+  const discount = () => (promo && total() >= promo.min ? Math.round((total() * promo.pct) / 100) : 0);
+  const payable = () => total() - discount();
+
+  function renderTotals() {
+    const d = discount();
+    document.querySelectorAll(".discount-row").forEach((r) => r.classList.toggle("hidden", !d));
+    document.querySelectorAll(".subtotal").forEach((el) => (el.textContent = money(total())));
+    document.querySelectorAll(".discount").forEach((el) => (el.textContent = "−" + money(d)));
+    document.querySelectorAll(".discount-label").forEach((el) => (el.textContent = promo ? `Discount (${promo.pct}% · ${promo.label})` : "Discount"));
+    $("#cart-total").textContent = money(payable());
+    $("#checkout-total").textContent = money(payable());
+    $("#cart-bar-total").textContent = money(payable());
+    const msg = $("#promo-msg");
+    if (promo) {
+      msg.classList.remove("hidden");
+      msg.classList.toggle("bad", !d);
+      msg.textContent = d
+        ? `Code applied: ${promo.pct}% off (you save ${money(d)})`
+        : `Add ${money(promo.min - total())} more to use this code (minimum order ${money(promo.min)}).`;
+    }
+  }
+
+  $("#promo-toggle").addEventListener("click", () => {
+    $("#promo-box").classList.toggle("hidden");
+    $("#promo-input").focus();
+  });
+  function applyPromo() {
+    const code = $("#promo-input").value.trim().toLowerCase();
+    const msg = $("#promo-msg");
+    if (!code) return;
+    promo = PROMOS[hashCode(code)] || null;
+    if (!promo) {
+      msg.textContent = "Sorry, that code isn't valid.";
+      msg.classList.add("bad");
+      msg.classList.remove("hidden");
+    }
+    renderTotals();
+  }
+  $("#promo-apply").addEventListener("click", applyPromo);
+  $("#promo-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); applyPromo(); } });
+
   function renderCart() {
     const n = count();
     $("#cart-bar").classList.toggle("hidden", n === 0);
     $("#cart-bar-count").textContent = n + (n === 1 ? " item" : " items");
     $("#cart-bar-total").textContent = money(total());
-    $("#cart-total").textContent = money(total());
-    $("#checkout-total").textContent = money(total());
+    renderTotals();
 
     const ids = Object.keys(cart);
     $("#cart-list").innerHTML = ids.length
@@ -165,7 +209,7 @@
     $("#cart-view").classList.toggle("hidden", v !== "cart");
     $("#checkout-view").classList.toggle("hidden", v !== "checkout");
     $("#done-view").classList.toggle("hidden", v !== "done");
-    $("#drawer-title").textContent = v === "checkout" ? "Delivery details" : v === "done" ? "Order sent" : "Your order";
+    $("#drawer-title").textContent = v === "checkout" ? "Order details" : v === "done" ? "Order sent" : "Your order";
     $("#drawer").scrollTop = 0;
   }
   function openDrawer(v) {
@@ -187,18 +231,75 @@
   $("#new-order").addEventListener("click", () => { closeDrawer(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
-  // ---------- Location ----------
+  // ---------- Checkout: order type, location, arrival ----------
   const form = $("#checkout-form");
   try {
     const saved = JSON.parse(localStorage.getItem("kc-customer") || "{}");
-    ["name", "phone", "address", "landmark"].forEach((k) => { if (saved[k]) form.elements[k].value = saved[k]; });
+    ["name", "phone"].forEach((k) => { if (saved[k]) form.elements[k].value = saved[k]; });
   } catch (e) {}
+
+  const orderType = () => (form.querySelector('input[name="orderType"]:checked') || {}).value || "";
+  form.querySelectorAll('input[name="orderType"]').forEach((r) =>
+    r.addEventListener("change", () => {
+      $("#guests-wrap").classList.toggle("hidden", orderType() !== "Dine-in");
+      $(".order-type").classList.remove("invalid");
+    })
+  );
+  form.elements.arrival.addEventListener("change", () => {
+    $("#custom-time-wrap").classList.toggle("hidden", form.elements.arrival.value !== "custom");
+    form.elements.arrival.classList.remove("invalid");
+    updateArrivalHint();
+  });
+  form.elements.arrivalTime.addEventListener("input", updateArrivalHint);
+
+  function distanceKm(a, b) {
+    const R = 6371, rad = (d) => (d * Math.PI) / 180;
+    const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  // Road distance is usually ~1.4× the straight line in the city.
+  const travelMins = () => (location && location.km != null ? Math.max(5, Math.round(((location.km * 1.4) / SETTINGS.travelSpeedKmh) * 60)) : null);
+  const tooFar = () => SETTINGS.cafeLocation && location && location.km > SETTINGS.orderRadiusKm;
+  const outOfRangeMsg = () =>
+    `Sorry, you're about ${location.km.toFixed(1)} km away. Online pre-orders are open only within ${SETTINGS.orderRadiusKm} km of the cafe. You're welcome to visit us or call ${SETTINGS.phoneDisplay}.`;
+  const mapsLink = () => `https://www.google.com/maps?q=${location.lat.toFixed(6)},${location.lng.toFixed(6)}`;
+  const fmtTime = (d) => d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+
+  function arrivalDate() {
+    const v = form.elements.arrival.value;
+    if (!v) return null;
+    if (v === "custom") {
+      const t = form.elements.arrivalTime.value;
+      if (!t) return null;
+      const [h, m] = t.split(":").map(Number);
+      const d = new Date();
+      d.setHours(h, m, 0, 0);
+      if (d < new Date(Date.now() - 5 * 60000)) d.setDate(d.getDate() + 1);
+      return d;
+    }
+    return new Date(Date.now() + Number(v) * 60000);
+  }
+
+  function updateArrivalHint() {
+    const hint = $("#arrival-hint");
+    const d = arrivalDate();
+    const tm = travelMins();
+    let txt = "";
+    if (d) txt = `We'll have it ready by about ${fmtTime(d)}.`;
+    if (d && tm) {
+      const minsAway = Math.round((d - Date.now()) / 60000);
+      if (minsAway < tm) txt += ` Heads up: from where you are it usually takes ~${tm} min to reach us.`;
+    }
+    hint.textContent = txt;
+    hint.classList.toggle("hidden", !txt);
+  }
 
   $("#get-location").addEventListener("click", () => {
     const box = document.querySelector(".location-box");
     const status = $("#loc-status");
     if (!navigator.geolocation) {
-      status.textContent = "Your browser can't share location. Please add a clear landmark.";
+      status.textContent = "Your browser can't share location. Please try another browser or call us.";
       return;
     }
     status.textContent = "Getting your location… please tap Allow.";
@@ -216,9 +317,11 @@
         box.classList.remove("invalid");
         box.classList.add("ok");
         $("#form-error").classList.add("hidden");
-        const dist = location.km != null ? ` · ${location.km.toFixed(1)} km from cafe` : "";
-        status.innerHTML = `Location captured ✓ (±${location.acc} m)${dist} · <a href="${mapsLink()}" target="_blank" rel="noopener">check on map</a>`;
-        $("#get-location").textContent = "📍 Update location";
+        const tm = travelMins();
+        status.innerHTML = location.km != null
+          ? `Location captured ✓ · ${location.km.toFixed(1)} km away · about <strong>${tm} min</strong> to reach us`
+          : `Location captured ✓`;
+        updateArrivalHint();
       },
       (err) => {
         status.textContent =
@@ -230,19 +333,6 @@
     );
   });
 
-  function distanceKm(a, b) {
-    const R = 6371, rad = (d) => (d * Math.PI) / 180;
-    const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
-    const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
-    return 2 * R * Math.asin(Math.sqrt(h));
-  }
-  const tooFar = () =>
-    SETTINGS.cafeLocation && location && location.km > SETTINGS.deliveryRadiusKm;
-  const outOfRangeMsg = () =>
-    `Sorry, you're about ${location.km.toFixed(1)} km away. We deliver only within ${SETTINGS.deliveryRadiusKm} km of the cafe. You're welcome to visit us or call ${SETTINGS.phoneDisplay}.`;
-
-  const mapsLink = () => `https://www.google.com/maps?q=${location.lat.toFixed(6)},${location.lng.toFixed(6)}`;
-
   // ---------- Place order ----------
   let lastWaUrl = "";
 
@@ -250,43 +340,43 @@
     e.preventDefault();
     const f = form.elements;
     const err = $("#form-error");
-    let problems = [];
-    ["name", "phone", "address"].forEach((k) => {
+    const problems = [];
+    ["name", "phone"].forEach((k) => {
       const ok = f[k].value.trim() && f[k].checkValidity();
       f[k].classList.toggle("invalid", !ok);
       if (!ok) problems.push(k);
     });
-    const phoneDigits = f.phone.value.replace(/\D/g, "");
-    if (phoneDigits.length < 10) { f.phone.classList.add("invalid"); if (!problems.includes("phone")) problems.push("phone"); }
-    if (!location) {
-      document.querySelector(".location-box").classList.add("invalid");
-      problems.push("location");
-    }
+    if (f.phone.value.replace(/\D/g, "").length < 10) { f.phone.classList.add("invalid"); if (!problems.includes("phone")) problems.push("phone"); }
+    if (!orderType()) { $(".order-type").classList.add("invalid"); problems.push("type"); }
+    if (!location) { document.querySelector(".location-box").classList.add("invalid"); problems.push("location"); }
+    const arr = arrivalDate();
+    if (!arr) { f.arrival.classList.add("invalid"); f.arrivalTime.classList.toggle("invalid", f.arrival.value === "custom"); problems.push("arrival"); }
     if (!count()) problems.push("cart");
-    if (!problems.length && tooFar()) {
-      err.textContent = outOfRangeMsg();
+
+    if (problems.length) {
+      const msgs = { name: "your name", phone: "a valid phone number", type: "Dine-in or Takeaway", location: "your current location (tap Share my location)", arrival: "when you'll reach the cafe", cart: "at least one item" };
+      err.textContent = "Please add " + problems.map((p) => msgs[p]).join(", ") + ".";
       err.classList.remove("hidden");
       return;
     }
-
-    if (problems.length) {
-      const msgs = { name: "your name", phone: "a valid phone number", address: "your delivery address", location: "your current location (tap Share my location)", cart: "at least one item" };
-      err.textContent = "Please add " + problems.map((p) => msgs[p]).join(", ") + ".";
+    if (tooFar()) {
+      err.textContent = outOfRangeMsg();
       err.classList.remove("hidden");
       return;
     }
     err.classList.add("hidden");
 
-    try {
-      localStorage.setItem("kc-customer", JSON.stringify({
-        name: f.name.value.trim(), phone: f.phone.value.trim(), address: f.address.value.trim(), landmark: f.landmark.value.trim(),
-      }));
-    } catch (e2) {}
+    try { localStorage.setItem("kc-customer", JSON.stringify({ name: f.name.value.trim(), phone: f.phone.value.trim() })); } catch (e2) {}
 
+    const type = orderType();
+    const tm = travelMins();
     const orderId = "KC" + Date.now().toString().slice(-6);
     const lines = [];
-    lines.push(`*New order – ${SETTINGS.cafeName}*`);
+    lines.push(`*New ${type.toUpperCase()} pre-order – ${SETTINGS.cafeName}*`);
     lines.push(`Order ID: ${orderId}`);
+    lines.push(`*Arriving: ~${fmtTime(arr)}*${f.arrival.value !== "custom" ? ` (in ${f.arrival.value} min)` : ""}`);
+    if (tm) lines.push(`Travel time from customer: ~${tm} min (${location.km.toFixed(1)} km)`);
+    if (type === "Dine-in") lines.push(`People: ${f.guests.value}`);
     lines.push("");
     lines.push("*Items*");
     Object.entries(cart).forEach(([id, q]) => {
@@ -294,16 +384,17 @@
       lines.push(`• ${it.name} ${it.type === "veg" ? "(Veg)" : "(Non-veg)"} × ${q} = ${money(it.price * q)}`);
     });
     lines.push("");
-    lines.push(`*Total: ${money(total())}*`);
+    if (discount()) {
+      lines.push(`Subtotal: ${money(total())}`);
+      lines.push(`Coupon ${promo.label} (${promo.pct}% off): −${money(discount())}`);
+    }
+    lines.push(`*Total: ${money(payable())}*`);
     lines.push("Payment: UPI (staff will call to collect)");
     lines.push("");
     lines.push("*Customer*");
     lines.push(`Name: ${f.name.value.trim()}`);
     lines.push(`Phone: ${f.phone.value.trim()}`);
-    lines.push(`Address: ${f.address.value.trim()}`);
-    if (f.landmark.value.trim()) lines.push(`Landmark: ${f.landmark.value.trim()}`);
     lines.push(`Location: ${mapsLink()}`);
-    if (location.km != null) lines.push(`Distance: ~${location.km.toFixed(1)} km`);
     if (f.notes.value.trim()) { lines.push(""); lines.push(`Notes: ${f.notes.value.trim()}`); }
 
     lastWaUrl = `https://wa.me/${SETTINGS.whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
@@ -311,6 +402,9 @@
     window.open(lastWaUrl, "_blank");
 
     cart = {};
+    promo = null;
+    $("#promo-input").value = "";
+    $("#promo-msg").classList.add("hidden");
     save();
     refreshControls();
     renderCart();

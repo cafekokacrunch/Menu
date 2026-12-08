@@ -63,6 +63,18 @@
 
     <section id="cart-view">
       <ul id="cart-list" class="cart-list"></ul>
+      <div class="promo">
+        <button type="button" id="promo-toggle" class="link-btn">Have a promo code?</button>
+        <div id="promo-box" class="promo-box hidden">
+          <input id="promo-input" placeholder="Enter code" autocomplete="off" autocapitalize="off" />
+          <button type="button" id="promo-apply" class="btn outline">Apply</button>
+        </div>
+        <p id="promo-msg" class="promo-msg hidden"></p>
+      </div>
+      <div class="sum-rows">
+        <div class="sum-row discount-row hidden"><span>Subtotal</span><span class="subtotal">₹0</span></div>
+        <div class="sum-row discount-row hidden"><span class="discount-label">Discount</span><span class="discount">−₹0</span></div>
+      </div>
       <div class="total-row"><span>Total</span><strong id="cart-total">₹0</strong></div>
       <button id="to-checkout" class="btn primary wide">Continue to checkout</button>
     </section>
@@ -75,23 +87,46 @@
         <label>Phone number*
           <input name="phone" required type="tel" inputmode="numeric" pattern="[0-9+ ]{10,15}" autocomplete="tel" placeholder="10-digit mobile" />
         </label>
-        <label>Full delivery address*
-          <textarea name="address" required rows="3" autocomplete="street-address" placeholder="Flat / house no., building, street, area"></textarea>
-        </label>
-        <label>Landmark
-          <input name="landmark" placeholder="Near…" />
+        <fieldset class="order-type">
+          <legend>How will you have it?*</legend>
+          <label class="type-opt"><input type="radio" name="orderType" value="Dine-in" /><span>🍽️ Dine-in<small>Food ready at your table when you arrive</small></span></label>
+          <label class="type-opt"><input type="radio" name="orderType" value="Takeaway" /><span>🛍️ Takeaway<small>Packed and ready to pick up</small></span></label>
+        </fieldset>
+        <p class="muted no-delivery">We're not doing home delivery right now. Order ahead and collect or dine in at the cafe.</p>
+
+        <label id="guests-wrap" class="hidden">Number of people
+          <select name="guests">
+            <option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10+</option>
+          </select>
         </label>
 
         <div class="location-box">
           <div>
-            <strong>Current location*</strong>
-            <p id="loc-status" class="muted">Helps our rider find you quickly.</p>
+            <strong>Your current location*</strong>
+            <p id="loc-status" class="muted">So we know how long you'll take to reach us.</p>
           </div>
           <button type="button" id="get-location" class="btn outline">📍 Share my location</button>
         </div>
 
-        <label>Cooking / delivery instructions
-          <textarea name="notes" rows="2" placeholder="Less spicy, ring the bell, etc."></textarea>
+        <label>When will you reach the cafe?*
+          <select name="arrival">
+            <option value="">Choose a time…</option>
+            <option value="15">In about 15 minutes</option>
+            <option value="20">In about 20 minutes</option>
+            <option value="30">In about 30 minutes</option>
+            <option value="45">In about 45 minutes</option>
+            <option value="60">In about 1 hour</option>
+            <option value="90">In about 1½ hours</option>
+            <option value="custom">At a specific time…</option>
+          </select>
+        </label>
+        <label id="custom-time-wrap" class="hidden">Arrival time
+          <input type="time" name="arrivalTime" />
+        </label>
+        <p id="arrival-hint" class="hint hidden"></p>
+
+        <label>Cooking instructions
+          <textarea name="notes" rows="2" placeholder="Less spicy, extra sauce, etc."></textarea>
         </label>
 
         <div class="upi-notice" role="note">
@@ -102,6 +137,7 @@
           </div>
         </div>
 
+        <div class="sum-row discount-row hidden"><span class="discount-label">Discount</span><span class="discount">−₹0</span></div>
         <div class="total-row"><span>Amount to pay</span><strong id="checkout-total">₹0</strong></div>
         <p id="form-error" class="error hidden"></p>
         <button type="submit" class="btn whatsapp wide">Place order on WhatsApp</button>
@@ -114,7 +150,7 @@
         <div class="done-icon">✓</div>
         <h3>Almost done!</h3>
         <p>WhatsApp should open with your order. <strong>Please press Send</strong> in WhatsApp so we receive it.</p>
-        <p class="muted">Our staff will call you shortly to confirm and share UPI payment details.</p>
+        <p class="muted">Our staff will call you shortly to confirm and share UPI payment details. We'll have your food ready by the time you arrive.</p>
         <a id="resend-link" class="btn whatsapp wide" target="_blank" rel="noopener">Open WhatsApp again</a>
         <button id="new-order" class="btn ghost wide">Start a new order</button>
       </div>

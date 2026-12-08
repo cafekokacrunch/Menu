@@ -3,5 +3,5 @@
 Order website for Koka Crunch cafe, Kokapet, Hyderabad.
 
 - **Change menu, prices or WhatsApp number:** edit `config.js` only.
-- Customers add items to the cart, enter address + share current location, and the order opens in WhatsApp to the cafe's number.
+- Customers pick Dine-in or Takeaway, share their location (travel time is estimated) and choose an arrival time; the order opens in WhatsApp to the cafe.
 - Payment is collected by UPI after staff call the customer.

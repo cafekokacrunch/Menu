@@ -13,11 +13,12 @@ const SETTINGS = {
   instagram: "https://www.instagram.com/kokacrunch_karaoke_cafe/",
   facebook: "https://www.facebook.com/kokacrunchcafe",
   currency: "₹",
-  // Delivery area. Set cafeLocation to the cafe's map pin, e.g. { lat: 17.3900, lng: 78.3300 }.
-  // While it is null, orders are accepted from any distance.
+  // Cafe's map pin. Used to estimate customers' travel time and limit how far away they can order from.
   cafeLocation: { lat: 17.396493, lng: 78.336933 },
-  deliveryRadiusKm: 5,
-  deliveryNote: "Free delivery · 100% Halal certified",
+  orderRadiusKm: 5,
+  // Rough city travel speed used for the travel-time estimate (km per hour).
+  travelSpeedKmh: 20,
+  deliveryNote: "Order ahead · Dine-in & Takeaway · 100% Halal certified",
   upiNote:
     "No online payment needed now. After you place the order, our staff will call you and share UPI payment details. Please pay via UPI to confirm your order.",
 };

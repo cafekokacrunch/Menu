@@ -230,3 +230,31 @@ form .invalid { border-color: var(--nonveg); background: #fff6f5; }
 .item-name .badge { vertical-align: -2px; margin-right: 6px; }
 .footer a { color: var(--brand); font-weight: 600; text-decoration: none; }
 .footer-title { font-weight: 700; color: var(--ink); }
+
+/* Order type, arrival, promo */
+.order-type { border: 0; padding: 0; margin: 0 0 6px; }
+.order-type legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 8px; }
+.order-type.invalid .type-opt span { border-color: var(--nonveg); background: #fff6f5; }
+.type-opt { display: block; margin-bottom: 8px; cursor: pointer; }
+.type-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.type-opt span {
+  display: block; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font-weight: 700;
+}
+.type-opt small { display: block; font-weight: 400; color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+.type-opt input:checked + span { border-color: var(--brand); background: #fdeceb; box-shadow: 0 0 0 1px var(--brand); }
+.type-opt input:focus-visible + span { outline: 2px solid var(--brand); }
+.no-delivery { margin: 0 0 12px; font-size: 0.82rem; }
+form select {
+  display: block; width: 100%; margin-top: 6px; padding: 11px 12px; border: 1px solid var(--line);
+  border-radius: 10px; font: inherit; font-weight: 400; background: #fff; color: var(--ink);
+}
+form select.invalid { border-color: var(--nonveg); background: #fff6f5; }
+.hint { margin: -4px 0 12px; font-size: 0.88rem; color: var(--brand-dark); background: #fff; border-radius: 10px; padding: 8px 12px; border: 1px solid var(--line); }
+.promo { margin-top: 12px; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; font-size: 0.88rem; }
+.promo-box { display: flex; gap: 8px; margin-top: 8px; }
+.promo-box input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; text-transform: uppercase; }
+.promo-msg { margin: 8px 0 0; font-size: 0.88rem; font-weight: 600; color: var(--veg); }
+.promo-msg.bad { color: var(--nonveg); }
+.sum-row { display: flex; justify-content: space-between; padding: 4px 0; color: var(--muted); }
+.sum-row .discount { color: var(--veg); font-weight: 600; }
